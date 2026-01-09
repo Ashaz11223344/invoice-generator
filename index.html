@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProInvoice | Enterprise Invoice Generator</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="icon" type="image/png" href="logo.png">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="brand">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    <h1>ProInvoice</h1>
+                    <span class="version">Version 1.0</span>
+                </div>
+                <div class="header-actions">
+                    <button id="saveTemplate" class="btn-secondary" title="Save Template">
+                        <i class="fas fa-save"></i> Save Template
+                    </button>
+                    <button id="loadTemplate" class="btn-secondary" title="Load Template">
+                        <i class="fas fa-folder-open"></i> Load Template
+                    </button>
+                    <button id="exportPDF" class="btn-primary">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left Panel: Invoice Form -->
+            <div class="form-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-edit"></i> Invoice Details</h2>
+                </div>
+
+                <!-- Company Details -->
+                <section class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-building"></i> Company Details
+                    </h3>
+                    
+                    <div class="logo-upload-section">
+                        <div class="logo-preview" id="logoPreview">
+                            <i class="fas fa-building fa-3x"></i>
+                            <span>Company Logo</span>
+                        </div>
+                        <div class="upload-controls">
+                            <label for="logoUpload" class="btn-secondary">
+                                <i class="fas fa-upload"></i> Upload Logo
+                            </label>
+                            <input type="file" id="logoUpload" accept="image/*" hidden>
+                            <button id="cropLogo" class="btn-secondary" disabled>
+                                <i class="fas fa-crop"></i> Crop
+                            </button>
+                            <button id="removeLogo" class="btn-danger" disabled>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="companyName">Company Name *</label>
+                            <input type="text" id="companyName" placeholder="e.g., Amazon Inc." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="companyAddress">Company Address *</label>
+                            <textarea id="companyAddress" rows="2" placeholder="Full business address" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="gstNumber">GST/Tax ID *</label>
+                            <input type="text" id="gstNumber" placeholder="GSTIN/TAX ID" required>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Client Details -->
+                <section class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-user-tie"></i> Client Details
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="clientName">Client Name *</label>
+                            <input type="text" id="clientName" placeholder="Client/Company name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="clientAddress">Client Address *</label>
+                            <textarea id="clientAddress" rows="2" placeholder="Client's business address" required></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Invoice Details -->
+                <section class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-receipt"></i> Invoice Details
+                    </h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="invoiceNumber">Invoice Number</label>
+                            <input type="text" id="invoiceNumber" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoiceDate">Invoice Date *</label>
+                            <input type="date" id="invoiceDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="dueDate">Due Date *</label>
+                            <input type="date" id="dueDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="currency">Currency</label>
+                            <select id="currency">
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                                <option value="JPY">JPY (¥)</option>
+                                <option value="INR">INR (₹)</option>
+                                <option value="CAD">CAD (C$)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="invoiceStatus">Status</label>
+                            <select id="invoiceStatus">
+                                <option value="unpaid" class="status-unpaid">Unpaid</option>
+                                <option value="paid" class="status-paid">Paid</option>
+                                <option value="overdue" class="status-overdue">Overdue</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="taxRate">Tax Rate (%)</label>
+                            <input type="number" id="taxRate" value="18" min="0" max="100" step="0.1">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Items Section -->
+                <section class="form-section">
+                    <div class="section-header">
+                        <h3 class="section-title">
+                            <i class="fas fa-list"></i> Items & Services
+                        </h3>
+                        <button type="button" id="addItem" class="btn-primary">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+
+                    <div class="items-container">
+                        <div class="items-header">
+                            <div class="item-col item-name">Item Description</div>
+                            <div class="item-col item-quantity">Quantity</div>
+                            <div class="item-col item-price">Unit Price</div>
+                            <div class="item-col item-total">Total</div>
+                            <div class="item-col item-actions"></div>
+                        </div>
+                        <div id="itemsList">
+                            <!-- Dynamic items will be added here -->
+                        </div>
+                        <div class="items-footer">
+                            <div class="totals-display">
+                                <div class="total-row">
+                                    <span>Subtotal</span>
+                                    <span id="subtotal">$0.00</span>
+                                </div>
+                                <div class="total-row">
+                                    <span>Tax (<span id="taxRateDisplay">18</span>%)</span>
+                                    <span id="taxAmount">$0.00</span>
+                                </div>
+                                <div class="total-row grand-total">
+                                    <span>Grand Total</span>
+                                    <span id="grandTotal">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Footer Notes -->
+                <section class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-sticky-note"></i> Additional Information
+                    </h3>
+                    <div class="form-group">
+                        <label for="notes">Notes / Terms & Conditions</label>
+                        <textarea id="notes" rows="4" placeholder="Payment terms, special instructions, or additional notes..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="signature">Authorized Signature</label>
+                        <input type="text" id="signature" placeholder="Name of authorized signatory">
+                    </div>
+                </section>
+
+                <!-- JSON Controls -->
+                <section class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-code"></i> Data Management
+                    </h3>
+                    <div class="json-controls">
+                        <button id="exportJSON" class="btn-secondary">
+                            <i class="fas fa-download"></i> Export JSON
+                        </button>
+                        <button id="importJSON" class="btn-secondary">
+                            <i class="fas fa-upload"></i> Import JSON
+                        </button>
+                        <input type="file" id="jsonFileInput" accept=".json" hidden>
+                        <button id="resetForm" class="btn-danger">
+                            <i class="fas fa-redo"></i> Reset Form
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Panel: Invoice Preview -->
+            <div class="preview-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-eye"></i> Invoice Preview</h2>
+                    <div class="preview-actions">
+                        <button id="printPreview" class="btn-secondary" title="Print Preview">
+                            <i class="fas fa-print"></i>
+                        </button>
+                        <button id="fullscreenPreview" class="btn-secondary" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-container">
+                    <div class="invoice-preview" id="invoicePreview">
+                        <!-- Invoice will be rendered here -->
+                    </div>
+                </div>
+
+                <div class="preview-footer">
+                    <div class="preview-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Preview updates in real-time</span>
+                    </div>
+                    <div class="preview-scale">
+                        <button class="btn-icon" id="zoomOut" title="Zoom Out">
+                            <i class="fas fa-search-minus"></i>
+                        </button>
+                        <span id="zoomLevel">100%</span>
+                        <button class="btn-icon" id="zoomIn" title="Zoom In">
+                            <i class="fas fa-search-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <span>© 2026 ProInvoice</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Hidden canvas for image cropping -->
+    <canvas id="imageCanvas" style="display: none;"></canvas>
+
+    <script src="script.js"></script>
+</body>
+</html>
